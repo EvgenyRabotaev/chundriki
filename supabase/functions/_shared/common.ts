@@ -5,6 +5,23 @@ const TOKEN = Deno.env.get('DISCORD_BOT_TOKEN')!;
 export const ROLE_NAME = 'чундрики';
 export const CHANNEL_NAME = 'регистрация';
 
+// Сообщение с файлами (multipart): payload — обычное тело сообщения, files — вложения files[0..n].
+export async function discordUpload(path: string, payload: Record<string, unknown>, files: { name: string; data: Blob }[]): Promise<any> {
+  const form = new FormData();
+  form.append('payload_json', JSON.stringify({ ...payload, attachments: files.map((f, i) => ({ id: i, filename: f.name })) }));
+  files.forEach((f, i) => form.append(`files[${i}]`, f.data, f.name));
+  const res = await fetch('https://discord.com/api/v10' + path, { method: 'POST', headers: { Authorization: `Bot ${TOKEN}` }, body: form });
+  if (res.status === 429) {
+    const j = await res.json().catch(() => ({ retry_after: 1 }));
+    await new Promise((r) => setTimeout(r, Math.ceil((j.retry_after ?? 1) * 1000)));
+    return discordUpload(path, payload, files);
+  }
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : null;
+  if (!res.ok) throw Object.assign(new Error(`Discord POST ${path} (files): ${res.status} ${text.slice(0, 200)}`), { status: res.status });
+  return data;
+}
+
 export async function discord(path: string, method = 'GET', body?: unknown) {
   const res = await fetch('https://discord.com/api/v10' + path, {
     method,

@@ -1,12 +1,12 @@
 // Текст новостей: старый мини-markdown или HTML из визуального редактора.
 // HTML всегда проходит через строгий белый список — и на сайте, и в редакторе.
-import { esc, renderRich } from './util.js?v=33';
+import { esc, renderRich, safeVideoSrc, safePosterSrc, videoHtml } from './util.js?v=34';
 
 export const isHtmlBody = (body) => /^\s*</.test(String(body ?? ''));
 
-const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'SVG', 'MATH', 'NOSCRIPT', 'TEXTAREA', 'SELECT', 'BUTTON', 'INPUT', 'FORM', 'LINK', 'META', 'TITLE', 'HEAD', 'VIDEO', 'AUDIO', 'CANVAS', 'FRAME', 'FRAMESET']);
+const DROP = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'EMBED', 'TEMPLATE', 'SVG', 'MATH', 'NOSCRIPT', 'TEXTAREA', 'SELECT', 'BUTTON', 'INPUT', 'FORM', 'LINK', 'META', 'TITLE', 'HEAD', 'AUDIO', 'CANVAS', 'FRAME', 'FRAMESET']);
 const RENAME = { B: 'strong', I: 'em', STRIKE: 's', DEL: 's', DIV: 'p', H1: 'h2', H4: 'h3', H5: 'h3', H6: 'h3', FONT: 'span' };
-const ALLOWED = new Set(['p', 'h2', 'h3', 'strong', 'em', 's', 'u', 'a', 'ul', 'ol', 'li', 'blockquote', 'hr', 'br', 'img', 'span', 'figure', 'figcaption']);
+const ALLOWED = new Set(['p', 'h2', 'h3', 'strong', 'em', 's', 'u', 'a', 'ul', 'ol', 'li', 'blockquote', 'hr', 'br', 'img', 'span', 'figure', 'figcaption', 'video']);
 const BLOCK_ALIGN = new Set(['p', 'h2', 'h3', 'li', 'blockquote', 'figure', 'figcaption']);
 const IMG_ALIGN = ['img-left', 'img-center', 'img-right'];
 
@@ -53,6 +53,16 @@ export function sanitizeHtml(html) {
       if (!ALLOWED.has(tag)) { walk(node, to); continue; }
       const st = readStyle(node);
       let el;
+      if (tag === 'video') {
+        // только наш файл, только безопасные атрибуты; <source>, autoplay, on* и прочее выкидываем
+        const s = safeVideoSrc(node.getAttribute('src'));
+        if (!s) continue;
+        const tmp = doc.createElement('div');
+        tmp.innerHTML = videoHtml(s, safePosterSrc(node.getAttribute('poster')), (node.getAttribute('aria-label') || '').slice(0, 300));
+        const v = tmp.querySelector('video');
+        // внутри своей figure — без лишней обёртки
+        to.appendChild(to.tagName === 'FIGURE' ? v : tmp.firstChild); continue;
+      }
       if (tag === 'img') {
         const s = safeImgSrc(node.getAttribute('src'));
         if (!s) continue;

@@ -38,6 +38,18 @@ export function fmtLong(d) {
   const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' }).format(dt).split('-');
   return `${+p[2]} ${MONTHS_GEN[+p[1] - 1]} ${p[0]}`;
 }
+// Видео в новостях — только файлы с нашего сайта (assets/news/…), никаких внешних адресов.
+export function safeVideoSrc(u) {
+  const s = String(u || '').trim();
+  return !s.includes('..') && /^assets\/news\/[\w@./-]+\.(mp4|webm)$/i.test(s) ? s : '';
+}
+export function safePosterSrc(u) {
+  const s = String(u || '').trim();
+  return !s.includes('..') && /^assets\/news\/[\w@./-]+\.(webp|jpe?g|png)$/i.test(s) ? s : '';
+}
+export function videoHtml(src, poster, label) {
+  return `<figure class="news-fig news-video"><video controls playsinline preload="metadata"${poster ? ` poster="${esc(poster)}"` : ''} src="${esc(src)}"${label ? ` aria-label="${esc(label)}"` : ''}></video></figure>`;
+}
 // Безопасный мини-markdown: всё экранируется, потом размечаются абзацы, **жирный**, [ссылки](https://…), списки «- » и заголовки «## ».
 export function renderRich(text) {
   const inline = (t) => esc(t)
@@ -46,6 +58,12 @@ export function renderRich(text) {
   return String(text ?? '').replace(/\r\n?/g, '\n').split(/\n{2,}/).map((blk) => {
     const lines = blk.split('\n').filter((l) => l.trim());
     if (!lines.length) return '';
+    // видео: ![подпись](assets/news/N/video.mp4 assets/news/N/poster.webp) — постер необязателен
+    const vm = lines.length === 1 && lines[0].trim().match(/^!\[([^\]]*)\]\(([^\s)]+\.(?:mp4|webm))(?:\s+([^\s)]+))?\)$/i);
+    if (vm) {
+      const src = safeVideoSrc(vm[2]);
+      return src ? videoHtml(src, safePosterSrc(vm[3]), vm[1]) : '';
+    }
     const im = lines.length === 1 && lines[0].trim().match(/^!\[([^\]]*)\]\(([^\s)]+)\)$/);
     if (im) {
       const src = im[2];

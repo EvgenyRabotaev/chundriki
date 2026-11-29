@@ -36,3 +36,11 @@ export function postImage(imageUrl: string | null, body: string, site: string): 
     return u.protocol === 'https:' ? u.href : null;
   } catch { return null; }
 }
+
+// первое видео из текста (только свои файлы assets/news/…mp4|webm): абсолютный https-адрес или null
+export function postVideo(body: string, site: string): string | null {
+  const m = body.match(/<video\b[^>]*\bsrc="([^"]+)"/i) || body.match(/^!\[[^\]]*\]\(([^\s)]+\.(?:mp4|webm))(?:\s+[^\s)]+)?\)\s*$/im);
+  const src = m ? decode(m[1]).trim() : '';
+  if (!src || src.includes('..') || !/^assets\/news\/[\w@./-]+\.(mp4|webm)$/i.test(src)) return null;
+  return new URL(src, site).href;
+}

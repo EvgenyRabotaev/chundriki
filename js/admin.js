@@ -1,9 +1,9 @@
 import * as db from './data.js?v=52';
 import { detectPlatform, PLATFORM_LABEL } from './video.js';
-import { esc, fmtDate, fmtLong, toast, safeUrl } from './util.js?v=33';
-import { newsDetailHtml } from './news-view.js?v=33';
-import { toEditorHtml } from './rich.js?v=33';
-import { createEditor } from './editor.js?v=33';
+import { esc, fmtDate, fmtLong, toast, safeUrl } from './util.js?v=34';
+import { newsDetailHtml } from './news-view.js?v=34';
+import { toEditorHtml } from './rich.js?v=34';
+import { createEditor } from './editor.js?v=34';
 
 const $ = (id) => document.getElementById(id);
 const views = ['loading', 'login', 'denied', 'admin'];
